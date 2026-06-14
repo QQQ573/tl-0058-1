@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SkillType {
+  FRYER
+  CASHIER
+  CLEANER
+}
+
+enum ShiftStatus {
+  OPEN
+  FULL
+  CLOSED
+}
+
+enum SignupStatus {
+  CONFIRMED
+  WAITLIST
+  CANCELLED
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      UserRole @default(STUDENT)
+  skills    Skill[]
+  availabilities Availability[]
+  signups   Signup[]
+  createdAt DateTime @default(now())
+}
+
+model Skill {
+  id     String    @id @default(cuid())
+  type   SkillType
+  userId String
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+}
+
+model Availability {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startTime DateTime
+  endTime   DateTime
+  createdAt DateTime @default(now())
+}
+
+model Store {
+  id       String  @id @default(cuid())
+  name     String
+  location String
+  shifts   Shift[]
+}
+
+model Shift {
+  id          String       @id @default(cuid())
+  storeId     String
+  store       Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  skillType   SkillType
+  startTime   DateTime
+  endTime     DateTime
+  capacity    Int
+  status      ShiftStatus  @default(OPEN)
+  signups     Signup[]
+  createdAt   DateTime     @default(now())
+
+  @@index([startTime, endTime])
+}
+
+model Signup {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shiftId    String
+  shift      Shift        @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  status     SignupStatus @default(CONFIRMED)
+  waitlistPosition Int?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@unique([userId, shiftId])
+  @@index([shiftId, status, waitlistPosition])
+}
